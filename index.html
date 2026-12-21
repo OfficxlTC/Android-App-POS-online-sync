@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#102b46">
+  <meta name="description" content="Private Save You Well Hardware sales dashboard.">
+  <title>Owner dashboard · Save You Well Hardware</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body class="auth-required">
+  <section class="auth-screen" id="auth-screen">
+    <form class="auth-card" id="login-form">
+      <div class="auth-brand"><span class="brand-mark">S<span>Y</span></span><div><strong>SAVE YOU WELL</strong><small>HARDWARE · OWNER VIEW</small></div></div>
+      <p class="eyebrow">PRIVATE SHOP ACCESS</p>
+      <h1>Welcome back</h1>
+      <p class="auth-intro">Sign in with the owner username and password used for the POS profile.</p>
+      <label for="login-username">Username</label>
+      <input id="login-username" name="username" type="text" autocomplete="username" required>
+      <label for="login-password">Password</label>
+      <input id="login-password" name="password" type="password" autocomplete="current-password" required>
+      <button class="auth-submit" id="login-submit" type="submit" disabled>Sign in securely</button>
+      <button class="preview-back" id="preview-back" type="button" hidden>Back to dashboard preview</button>
+      <p class="auth-message" id="auth-message" role="status">The secure account service is not connected yet.</p>
+      <p class="auth-safety">Your password is sent only to the secure sign-in service and is never saved on this device by the dashboard.</p>
+    </form>
+  </section>
+  <header class="topbar">
+    <a class="brand" href="#overview" aria-label="Save You Well Hardware dashboard home">
+      <span class="brand-mark">S<span>Y</span></span>
+      <span class="brand-copy"><strong>SAVE YOU WELL</strong><small>HARDWARE · OWNER VIEW</small></span>
+    </a>
+    <div class="top-actions">
+      <span class="connection" id="connection"><i></i><span>Not connected</span></span>
+      <button class="menu-toggle" id="menu-toggle" type="button" aria-label="Open dashboard menu" aria-expanded="false"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+      <button class="avatar" id="profile-button" aria-label="Owner sign in"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c.6-3.4 3.1-5.3 7-5.3s6.4 1.9 7 5.3"/></svg></button>
+    </div>
+  </header>
+
+  <main class="page-shell">
+    <section class="welcome-row">
+      <div class="welcome-profile"><div class="welcome-avatar" aria-hidden="true">SY</div><div><p class="eyebrow">OWNER OVERVIEW</p><h1>Good day</h1><p class="subtle"><span>Save You Well Hardware</span><span class="date-separator">·</span><span id="today-label"></span></p></div></div>
+      <button class="refresh" id="refresh-button" type="button"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M5.7 9A7 7 0 0 1 18 6l2 6M4 12l2 6a7 7 0 0 0 12.3-3"/></svg><span>Refresh</span></button>
+    </section>
+
+    <section class="connect-banner" id="connect-banner" role="status">
+      <span class="connect-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m-5 5 5-5 5 5"/><path d="M5 14v5a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-5"/></svg></span>
+      <div><strong>Live sales are not connected yet</strong><p>This dashboard is ready for your shop’s secure POS connection. No sample figures are shown.</p></div>
+      <span class="setup-chip">SETUP NEEDED</span>
+    </section>
+
+    <section class="metrics" aria-label="Sales summary">
+      <article class="metric-card featured"><div class="metric-label">Sales today <svg class="icon trend-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m4 16 6-6 4 3 6-7"/><path d="M15 6h5v5"/></svg></div><strong class="metric-value" data-value="sales">—</strong><small data-value="sale-count">Waiting for POS connection</small></article>
+      <article class="metric-card"><div class="metric-label">Transactions</div><strong class="metric-value" data-value="transactions">—</strong><small>Today</small></article>
+      <article class="metric-card"><div class="metric-label">Average sale</div><strong class="metric-value" data-value="average">—</strong><small>Today</small></article>
+      <article class="metric-card"><div class="metric-label">Items sold</div><strong class="metric-value" data-value="items">—</strong><small>Today</small></article>
+    </section>
+
+    <section class="main-grid">
+      <article class="panel sales-panel">
+        <div class="panel-heading"><div><h2>Sales trend</h2><p>Daily totals · last 7 days</p></div><span class="range-label">THIS WEEK</span></div>
+        <div class="chart-empty"><div class="chart-mark"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5m0 14h17"/><path d="m7 15 4-4 3 2 6-7"/><path d="M16 6h4v4"/></svg></div><strong>Sales trend will appear here</strong><span>Connect the POS to view current and past sales.</span></div>
+      </article>
+      <article class="panel payments-panel">
+        <div class="panel-heading"><div><h2>Payment mix</h2><p>Today by payment method</p></div></div>
+        <div class="payment-empty"><div class="donut"><span>—</span></div><div class="legend"><span><i class="cash"></i>Cash <b>—</b></span><span><i class="mobile-money"></i>EcoCash <b>—</b></span><span><i class="other"></i>Other <b>—</b></span></div></div>
+      </article>
+    </section>
+
+    <section class="panel recent-panel">
+      <div class="panel-heading"><div><h2>Recent sales</h2><p>Latest completed transactions from the till</p></div><button class="text-action" data-view="sales">View all <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></button></div>
+      <div class="table-wrap"><table><thead><tr><th>RECEIPT</th><th>TIME</th><th>PAYMENT</th><th>STATUS</th><th class="align-right">TOTAL</th></tr></thead><tbody id="recent-sales"><tr><td colspan="5" class="empty-row">Recent transactions will appear after the POS is connected.</td></tr></tbody></table></div>
+    </section>
+
+    <section class="quick-links" aria-label="More shop activity">
+      <button class="quick-card" data-view="reports"><span class="quick-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v5h5M9 13h6m-6 4h6"/></svg></span><span><strong>Reports</strong><small>Sales and performance</small></span><svg class="icon quick-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></button>
+      <button class="quick-card" data-view="activity"><span class="quick-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg></span><span><strong>Shop activity</strong><small>Stock and till updates</small></span><svg class="icon quick-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></button>
+    </section>
+    <p class="sync-note" id="sync-note">No POS data has been received. This screen will show the last successful sync time once connected.</p>
+  </main>
+
+  <nav class="bottom-nav" aria-label="Dashboard sections">
+    <button class="active" data-view="overview"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-6v-7h-4v7H4a1 1 0 0 1-1-1z"/></svg>Overview</button>
+    <button data-view="sales"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v17l-2-1.5L14 21l-2-1.5L10 21l-2-1.5L5 21z"/><path d="M8 9h8m-8 4h8m-8 4h4"/></svg>Sales</button>
+    <button data-view="reports"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16M6 17V9m6 8V4m6 13v-5"/></svg>Reports</button>
+    <button data-view="activity"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg>Activity</button>
+  </nav>
+  <div class="menu-backdrop" id="menu-backdrop" hidden>
+    <aside class="menu-sheet" role="dialog" aria-modal="true" aria-label="Shop menu">
+      <div class="menu-heading"><div><small>SHOP MENU</small><strong>Save You Well</strong></div><button class="menu-close" id="menu-close" type="button" aria-label="Close menu"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>
+      <nav class="menu-links" aria-label="Dashboard menu">
+        <button data-view="overview"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-6v-7h-4v7H4a1 1 0 0 1-1-1z"/></svg>Overview</button>
+        <button data-view="sales"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v17l-2-1.5L14 21l-2-1.5L10 21l-2-1.5L5 21z"/><path d="M8 9h8m-8 4h8m-8 4h4"/></svg>Sales</button>
+        <button data-view="reports"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16M6 17V9m6 8V4m6 13v-5"/></svg>Reports</button>
+        <button data-view="activity"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg>Shop activity</button>
+      </nav>
+      <div class="menu-bottom"><p class="menu-footnote">Private owner access · view only</p><button class="sign-out" id="sign-out" type="button"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 17l5-5-5-5m5 5H3"/><path d="M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6"/></svg>Sign out</button></div>
+    </aside>
+  </div>
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
