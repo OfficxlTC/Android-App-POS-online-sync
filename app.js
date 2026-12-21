@@ -19,23 +19,30 @@ function renderDashboard(data){
   $('#connect-banner').hidden=true;setConnection(true,'Connected');
 }
 function escapeHTML(value){return String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]))}
-const apiBase=()=>String(window.OWNER_API_BASE_URL||'').trim().replace(/\/$/,'');
-const secureApiReady=()=>{const base=apiBase();if(!base)return false;try{const url=new URL(base,location.href);return url.protocol==='https:'||(url.protocol==='http:'&&['localhost','127.0.0.1'].includes(url.hostname))}catch{return false}};
+const apiBase=()=>String(window.SUPABASE_URL||'').trim().replace(/\/$/,'');
+const secureApiReady=()=>{const base=apiBase();if(!base||!window.SUPABASE_KEY)return false;try{const url=new URL(base,location.href);return url.protocol==='https:'||(url.protocol==='http:'&&['localhost','127.0.0.1'].includes(url.hostname))}catch{return false}};
 function showLogin(message='Enter the owner account you use at the POS.'){const ready=secureApiReady();document.body.classList.add('auth-required');$('#auth-screen').hidden=false;$('#preview-back').hidden=true;$('#login-submit').disabled=!ready;$('#auth-message').textContent=message;$('#auth-message').className='auth-message';}
 function showDashboard(){document.body.classList.remove('auth-required');$('#auth-screen').hidden=true;}
+const SESSION='swy-owner-session';
+const readSession=()=>{try{return JSON.parse(localStorage.getItem(SESSION))}catch{return null}};
+const post=(path,body,token)=>fetch(apiBase()+path,{method:'POST',headers:{apikey:window.SUPABASE_KEY,'Content-Type':'application/json',...(token?{Authorization:`Bearer ${token}`}:{})},body:JSON.stringify(body),cache:'no-store'});
+async function getToken(grant,body){const response=await post(`/auth/v1/token?grant_type=${grant}`,body);if(!response.ok)return false;const data=await response.json();localStorage.setItem(SESSION,JSON.stringify({access:data.access_token,refresh:data.refresh_token}));return true}
+function signedOut(message){localStorage.removeItem(SESSION);setEmpty('Owner sign-in required');$('#recent-sales').innerHTML='<tr><td colspan="5" class="empty-row">Sign in to view recent transactions.</td></tr>';setConnection(false,'Sign-in required');showLogin(message)}
 async function refreshDashboard(){
-  const base=apiBase();
-  if(!secureApiReady()){showLogin(base?'Owner sign-in requires a secure HTTPS service.':'Secure owner sign-in is not connected yet. Do not enter a real password until the service is configured.');setConnection(false,'Not connected');return}
+  if(!secureApiReady()){showLogin('Online service is not configured yet.');setConnection(false,'Not connected');return}
   setConnection(false,'Syncing…');
-  try{const response=await fetch(`${base}/v1/owner/dashboard`,{credentials:'include',headers:{Accept:'application/json'},cache:'no-store'});if(response.status===401){setEmpty('Owner sign-in required');$('#recent-sales').innerHTML='<tr><td colspan="5" class="empty-row">Sign in to view recent transactions.</td></tr>';showLogin('Your owner session has expired. Sign in again to continue.');setConnection(false,'Sign-in required');return}if(!response.ok)throw new Error(`Dashboard request failed (${response.status})`);renderDashboard(await response.json())}
-  catch{setConnection(false,'Unavailable');setEmpty('Waiting for POS connection');$('#sync-note').textContent='Could not reach the private POS service. The dashboard will try again when you refresh.'}
+  try{
+    const call=()=>post('/rest/v1/rpc/owner_dashboard',{},readSession()?.access);
+    let response=await call();
+    if(response.status===401){const refresh=readSession()?.refresh;if(refresh&&await getToken('refresh_token',{refresh_token:refresh}))response=await call()}
+    if(response.status===401||response.status===403){signedOut(response.status===403?'This account is not allowed to view the shop.':'Please sign in again.');return}
+    if(!response.ok)throw new Error();
+    renderDashboard(await response.json());
+  }catch{setConnection(false,'Unavailable');$('#sync-note').textContent='Could not reach the online service. It will try again shortly.'}
 }
 async function initializeApp(){
-  const base=apiBase();
-  if(!secureApiReady()){showLogin(base?'Owner sign-in requires a secure HTTPS service.':'Secure owner sign-in is not connected yet. Do not enter a real password until the service is configured.');return}
-  showLogin('Checking your secure owner session…');
-  try{const response=await fetch(`${base}/v1/auth/session`,{credentials:'include',headers:{Accept:'application/json'},cache:'no-store'});if(response.ok){showDashboard();await refreshDashboard()}else showLogin('Sign in with the username and password for the POS owner profile.')}
-  catch{showLogin('Could not reach the secure sign-in service. Check your connection and try again.')}
+  if(!secureApiReady()){showLogin('Online service is not configured yet.');return}
+  if(readSession()){showDashboard();await refreshDashboard()}else showLogin('Sign in with your owner email and password.')
 }
 $('#refresh-button').addEventListener('click',refreshDashboard);
 $('#preview-back').addEventListener('click',showDashboard);
@@ -44,10 +51,10 @@ $('#login-form').addEventListener('submit',async event=>{
   event.preventDefault();const base=apiBase(),message=$('#auth-message'),submit=$('#login-submit');
   if(!secureApiReady()){message.textContent=base?'Owner sign-in requires a secure HTTPS service.':'The secure account service is not connected yet. Do not enter a real password in this preview.';message.className='auth-message error';return}
   submit.disabled=true;submit.textContent='Signing in…';message.textContent='';message.className='auth-message';
-  try{const response=await fetch(`${base}/v1/auth/login`,{method:'POST',credentials:'include',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify({username:$('#login-username').value.trim(),password:$('#login-password').value})});
-    if(!response.ok)throw new Error(response.status===401?'Username or password is incorrect.':'Sign-in service unavailable. Try again shortly.');
+  try{
+    if(!await getToken('password',{email:$('#login-username').value.trim(),password:$('#login-password').value}))throw new Error('Email or password is incorrect.');
     $('#login-password').value='';showDashboard();await refreshDashboard();
-  }catch(error){message.textContent=error.message||'Could not sign in. Check your connection and try again.';message.className='auth-message error'}
+  }catch(error){message.textContent=error.message||'Could not sign in.';message.className='auth-message error'}
   finally{submit.disabled=false;submit.textContent='Sign in securely'}
 });
 const menu=$('#menu-backdrop'),menuToggle=$('#menu-toggle');
@@ -57,9 +64,9 @@ $('#menu-close').addEventListener('click',closeMenu);
 menu.addEventListener('click',event=>{if(event.target===menu)closeMenu()});
 document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!menu.hidden){closeMenu();menuToggle.focus()}});
 document.querySelectorAll('[data-view]').forEach(button=>button.addEventListener('click',()=>{document.querySelectorAll('.bottom-nav button').forEach(item=>item.classList.toggle('active',item.dataset.view===button.dataset.view));if(button.closest('.menu-sheet'))closeMenu();if(button.dataset.view!=='overview'){$('#sync-note').textContent=`${button.dataset.view[0].toUpperCase()+button.dataset.view.slice(1)} data will load here after the secure owner API is connected.`;document.querySelector('.sync-note').scrollIntoView({behavior:'smooth',block:'center'})}}));
-$('#sign-out').addEventListener('click',async()=>{const base=apiBase();closeMenu();try{if(base)await fetch(`${base}/v1/auth/logout`,{method:'POST',credentials:'include',headers:{Accept:'application/json'}})}finally{showLogin('You have signed out. Sign in with your POS owner account.')}});
+$('#sign-out').addEventListener('click',()=>{closeMenu();signedOut('You have signed out.')});
 initializeApp();
-setInterval(()=>{if(!document.hidden&&!document.body.classList.contains('auth-required'))refreshDashboard()},60*60*1000);
+setInterval(()=>{if(!document.hidden&&!document.body.classList.contains('auth-required'))refreshDashboard()},60*1000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!document.body.classList.contains('auth-required'))refreshDashboard()});
 window.addEventListener('online',()=>{if(!document.body.classList.contains('auth-required'))refreshDashboard()});
 if('serviceWorker'in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(()=>{});
