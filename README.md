@@ -6,10 +6,18 @@ An Android-first, installable PWA shell for the shop owner. This is the read-onl
 
 - Mobile-first dashboard overview and installable PWA manifest are in place.
 - The dashboard is hidden behind the owner sign-in screen; credential fields unlock only after a secure HTTPS owner API is configured.
-- The service worker caches only the app shell. It does not cache API responses or sales data.
+- The service worker caches only the app shell. It does not cache API responses or sales data. It loads the newest files first and uses the saved copy when offline or on a very slow connection, so new uploads reach installed phones on their own.
 - Live figures are intentionally blank until the shop has a secure online POS service.
 - After sign-in, the dashboard refreshes hourly while open, and when the app returns online or to the foreground.
 - Android Studio, npm and a deployed API are not currently configured in this workspace, so this is not yet a signed APK or a live-connected application.
+
+## Install on Android
+
+1. Open https://android-app-pos-online-sync.netlify.app in Chrome on the phone.
+2. Tap **Install app on this phone**. If Chrome shows no prompt, open the Chrome menu and tap **Install app** or **Add to Home screen**.
+3. Open **Shop Owner** from the home screen and sign in.
+
+The version number is shown in the app menu. Change it in `index.html` when you release a new version.
 
 ## Local preview
 

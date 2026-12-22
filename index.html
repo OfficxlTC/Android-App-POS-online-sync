@@ -8,6 +8,7 @@
   <title>Owner dashboard · Save You Well Hardware</title>
   <link rel="manifest" href="manifest.json">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icon-192.png">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body class="auth-required">
@@ -24,6 +25,8 @@
       <button class="auth-submit" id="login-submit" type="submit" disabled>Sign in securely</button>
       <button class="preview-back" id="preview-back" type="button" hidden>Back to dashboard preview</button>
       <p class="auth-message" id="auth-message" role="status">The secure account service is not connected yet.</p>
+      <button class="install-app install-login" type="button" hidden><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m-5-5 5 5 5-5"/><path d="M5 19h14"/></svg><span>Install app on this phone</span></button>
+      <p class="install-help" role="status" hidden></p>
       <p class="auth-safety">Your password is sent only to the secure sign-in service and is never saved on this device by the dashboard.</p>
     </form>
   </section>
@@ -61,10 +64,10 @@
     <section class="main-grid">
       <article class="panel sales-panel">
         <div class="panel-heading"><div><h2>Sales trend</h2><p>Daily totals · last 7 days</p></div><span class="range-label">THIS WEEK</span></div>
-        <div class="chart-empty"><div class="chart-mark"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5m0 14h17"/><path d="m7 15 4-4 3 2 6-7"/><path d="M16 6h4v4"/></svg></div><strong>Sales trend will appear here</strong><span>Connect the POS to view current and past sales.</span></div>
+        <div class="chart-empty"><div class="chart-mark"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5m0 14h17"/><path d="m7 15 4-4 3 2 6-7"/><path d="M16 6h4v4"/></svg></div><strong>Sales trend is coming later</strong><span>Not included in this version yet.</span></div>
       </article>
       <article class="panel payments-panel">
-        <div class="panel-heading"><div><h2>Payment mix</h2><p>Today by payment method</p></div></div>
+        <div class="panel-heading"><div><h2>Payment mix</h2><p>Not included in this version yet</p></div></div>
         <div class="payment-empty"><div class="donut"><span>—</span></div><div class="legend"><span><i class="cash"></i>Cash <b>—</b></span><span><i class="mobile-money"></i>EcoCash <b>—</b></span><span><i class="other"></i>Other <b>—</b></span></div></div>
       </article>
     </section>
@@ -96,7 +99,7 @@
         <button data-view="reports"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16M6 17V9m6 8V4m6 13v-5"/></svg>Reports</button>
         <button data-view="activity"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg>Shop activity</button>
       </nav>
-      <div class="menu-bottom"><p class="menu-footnote">Private owner access · view only</p><button class="sign-out" id="sign-out" type="button"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 17l5-5-5-5m5 5H3"/><path d="M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6"/></svg>Sign out</button></div>
+      <div class="menu-bottom"><button class="sign-out install-app" type="button" hidden><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m-5-5 5 5 5-5"/><path d="M5 19h14"/></svg><span>Install app</span></button><p class="install-help" role="status" hidden></p><p class="menu-footnote">Private owner access · view only<br>Version 1.0.0</p><button class="sign-out" id="sign-out" type="button"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 17l5-5-5-5m5 5H3"/><path d="M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6"/></svg>Sign out</button></div>
     </aside>
   </div>
   <script src="config.js"></script>
