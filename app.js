@@ -63,10 +63,22 @@ menuToggle.addEventListener('click',()=>{menu.hidden=false;menuToggle.setAttribu
 $('#menu-close').addEventListener('click',closeMenu);
 menu.addEventListener('click',event=>{if(event.target===menu)closeMenu()});
 document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!menu.hidden){closeMenu();menuToggle.focus()}});
-document.querySelectorAll('[data-view]').forEach(button=>button.addEventListener('click',()=>{document.querySelectorAll('.bottom-nav button').forEach(item=>item.classList.toggle('active',item.dataset.view===button.dataset.view));if(button.closest('.menu-sheet'))closeMenu();if(button.dataset.view!=='overview'){$('#sync-note').textContent=`${button.dataset.view[0].toUpperCase()+button.dataset.view.slice(1)} data will load here after the secure owner API is connected.`;document.querySelector('.sync-note').scrollIntoView({behavior:'smooth',block:'center'})}}));
+document.querySelectorAll('[data-view]').forEach(button=>button.addEventListener('click',()=>{document.querySelectorAll('.bottom-nav button').forEach(item=>item.classList.toggle('active',item.dataset.view===button.dataset.view));if(button.closest('.menu-sheet'))closeMenu();if(button.dataset.view!=='overview'){$('#sync-note').textContent=`${button.dataset.view[0].toUpperCase()+button.dataset.view.slice(1)} is not included in this version yet. Today’s totals and latest sales are on Overview.`;document.querySelector('.sync-note').scrollIntoView({behavior:'smooth',block:'center'})}}));
 $('#sign-out').addEventListener('click',()=>{closeMenu();signedOut('You have signed out.')});
 initializeApp();
 setInterval(()=>{if(!document.hidden&&!document.body.classList.contains('auth-required'))refreshDashboard()},60*1000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!document.body.classList.contains('auth-required'))refreshDashboard()});
 window.addEventListener('online',()=>{if(!document.body.classList.contains('auth-required'))refreshDashboard()});
+let installPrompt=null;
+const installed=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+const installButtons=document.querySelectorAll('.install-app'),installHelp=document.querySelectorAll('.install-help');
+function showInstall(){const hide=installed();installButtons.forEach(button=>button.hidden=hide);if(hide)installHelp.forEach(note=>note.hidden=true)}
+window.addEventListener('beforeinstallprompt',event=>{event.preventDefault();installPrompt=event;showInstall()});
+window.addEventListener('appinstalled',()=>{installPrompt=null;installButtons.forEach(button=>button.hidden=true);installHelp.forEach(note=>{note.textContent='Installed. Open Shop Owner from your home screen.';note.hidden=false})});
+installButtons.forEach(button=>button.addEventListener('click',async()=>{
+  if(installPrompt){const prompt=installPrompt;installPrompt=null;await prompt.prompt();return}
+  const ios=/iPhone|iPad|iPod/.test(navigator.userAgent);
+  installHelp.forEach(note=>{note.textContent=ios?'In Safari, tap Share, then Add to Home Screen.':'Open the Chrome menu (⋮), then tap Install app or Add to Home screen.';note.hidden=false});
+}));
+showInstall();
 if('serviceWorker'in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(()=>{});

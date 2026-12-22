@@ -90,3 +90,6 @@ body.auth-required>.topbar,body.auth-required>.page-shell,body.auth-required>.bo
 body:not(.auth-required) .page-shell{animation:auth-enter .32s ease-out both}
 @media(max-width:480px){.auth-card{padding:31px 23px}.auth-brand{margin-bottom:28px}.auth-card h1{font-size:27px}}
 @media(prefers-reduced-motion:reduce){.auth-card,body:not(.auth-required) .page-shell{animation:none!important}.auth-card input,.auth-submit,.preview-back{transition:none!important}}
+.connect-banner[hidden],.install-app[hidden],.install-help[hidden]{display:none!important}
+.install-login{width:100%;min-height:46px;display:flex;align-items:center;justify-content:center;gap:9px;margin-top:12px;border:1px solid #bfd2e3;border-radius:10px;background:#fff;color:var(--blue);font-size:13px;font-weight:800}.install-login:hover{background:#f5f9fd}.install-login .icon{width:18px;height:18px}
+.install-help{margin:10px 0 0;font-size:12px;font-weight:600;line-height:1.45;text-align:center;color:var(--ink)}.menu-bottom .install-help{color:#edf4fa;text-align:left;padding:0 8px}.menu-bottom .install-app{margin:0 0 11px}
