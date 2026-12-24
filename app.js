@@ -63,7 +63,79 @@ menuToggle.addEventListener('click',()=>{menu.hidden=false;menuToggle.setAttribu
 $('#menu-close').addEventListener('click',closeMenu);
 menu.addEventListener('click',event=>{if(event.target===menu)closeMenu()});
 document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!menu.hidden){closeMenu();menuToggle.focus()}});
-document.querySelectorAll('[data-view]').forEach(button=>button.addEventListener('click',()=>{document.querySelectorAll('.bottom-nav button').forEach(item=>item.classList.toggle('active',item.dataset.view===button.dataset.view));if(button.closest('.menu-sheet'))closeMenu();if(button.dataset.view!=='overview'){$('#sync-note').textContent=`${button.dataset.view[0].toUpperCase()+button.dataset.view.slice(1)} is not included in this version yet. Today’s totals and latest sales are on Overview.`;document.querySelector('.sync-note').scrollIntoView({behavior:'smooth',block:'center'})}}));
+// ---- Sales, Reports and Activity. A shop day runs midnight to midnight, Harare time. ----
+const shopDay=(date=new Date())=>new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Harare',year:'numeric',month:'2-digit',day:'2-digit'}).format(date);
+const shiftDay=(day,by)=>{const d=new Date(`${day}T12:00:00Z`);d.setUTCDate(d.getUTCDate()+by);return d.toISOString().slice(0,10)};
+const shopTime=at=>new Date(at).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',timeZone:'Africa/Harare'});
+let currentView='overview',pickedDay=shopDay(),rangeDays=7,viewRequest=0;
+async function fetchSales(fromDay,toDay){
+  const call=()=>post('/rest/v1/rpc/owner_sales',{p_from:`${fromDay}T00:00:00+02:00`,p_to:`${shiftDay(toDay,1)}T00:00:00+02:00`},readSession()?.access);
+  let response=await call();
+  if(response.status===401){const refresh=readSession()?.refresh;if(refresh&&await getToken('refresh_token',{refresh_token:refresh}))response=await call()}
+  if(response.status===401||response.status===403){signedOut('Please sign in again.');throw new Error('Signed out.')}
+  if(response.status===404)throw new Error('Past sales are not set up in the database yet.');
+  if(!response.ok)throw new Error('Could not load sales. Check the internet connection.');
+  return response.json();
+}
+// Each sale keeps the currency it was paid in and the exchange rates used on that day.
+const CURRENCIES={USD:'US dollars',ZAR:'Rand',ZiG:'ZiG'};
+const inCurrency=(sale,code)=>sale.currency===code?Number(sale.total||0):Number(sale.totalBaseUSD||0)*Number(code==='ZAR'?sale.randRate:code==='ZiG'?sale.exchangeRate:1);
+const amount=(value,code)=>`${{USD:'US$',ZAR:'R',ZiG:'ZiG '}[code]||code+' '}${Number(value||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})}`;
+const sum=rows=>rows.reduce((total,sale)=>total+Number(sale.totalBaseUSD||0),0);
+let showIn='USD';
+const tableHTML=(heads,rows,empty)=>`<div class="table-wrap"><table><thead><tr>${heads.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.length?rows.map(r=>`<tr>${r.map(c=>`<td>${escapeHTML(c)}</td>`).join('')}</tr>`).join(''):`<tr><td colspan="${heads.length}" class="empty-row">${empty}</td></tr>`}</tbody></table></div>`;
+async function renderView(){
+  const box=$('#extra-view'),view=currentView,request=++viewRequest;
+  if(view==='overview')return;
+  const today=shopDay();
+  const title={money:'Sales by currency',sales:'Sales by day',reports:'Reports',activity:'Shop activity'}[view];
+  const oneDay=view==='sales'||view==='money';
+  const controls=oneDay?`<div class="day-controls"><button type="button" data-step="-1">Previous day</button><input type="date" id="day-input" aria-label="Choose a day" value="${pickedDay}" max="${today}"><button type="button" data-step="1" ${pickedDay>=today?'disabled':''}>Next day</button></div>`:view==='reports'?`<div class="day-controls">${[7,30].map(n=>`<button type="button" data-range="${n}" class="${n===rangeDays?'active':''}">Last ${n} days</button>`).join('')}</div>`:'';
+  box.innerHTML=`<article class="panel"><h2>${title}</h2>${controls}<div id="view-body"><p>Loading…</p></div></article>`;
+  try{
+    const from=oneDay?pickedDay:shiftDay(today,view==='reports'?1-rangeDays:-6),to=oneDay?pickedDay:today;
+    const sales=await fetchSales(from,to);
+    if(request!==viewRequest)return;
+    let html;
+    if(view==='money'){
+      const all=sales.reduce((total,sale)=>total+inCurrency(sale,showIn),0);
+      const paid=Object.entries(CURRENCIES).map(([code,name])=>{const rows=sales.filter(s=>s.currency===code);return [name,rows.length,amount(rows.reduce((t,s)=>t+Number(s.total||0),0),code)]});
+      html=`<div class="day-controls">${Object.entries(CURRENCIES).map(([code,name])=>`<button type="button" data-show="${code}" class="${code===showIn?'active':''}">${name}</button>`).join('')}</div><p class="view-total">All sales: ${amount(all,showIn)}</p><h3>Paid in each currency</h3>`+tableHTML(['CURRENCY','SALES','AMOUNT'],paid,'No sales.');
+    }else if(view==='reports'){
+      const days=Array.from({length:rangeDays},(_,i)=>shiftDay(today,-i)).map(day=>{const rows=sales.filter(s=>shopDay(new Date(s.at))===day);return [day,rows.length,formatMoney(sum(rows))]});
+      html=`<p class="view-total">${formatMoney(sum(sales))} from ${sales.length} ${sales.length===1?"sale":"sales"}</p>`+tableHTML(['DAY','SALES','TOTAL'],days,'No sales.');
+    }else{
+      const newest=[...sales].sort((x,y)=>new Date(y.at)-new Date(x.at));
+      const rows=newest.map(s=>[view==='sales'?shopTime(s.at):`${shopDay(new Date(s.at))} ${shopTime(s.at)}`,s.receiptNo,s.paymentMethod,amount(s.total,s.currency)]);
+      html=(view==='sales'?`<p class="view-total">${formatMoney(sum(sales))} from ${sales.length} ${sales.length===1?"sale":"sales"}</p>`:'<p>Till sales from the last 7 days, newest first.</p>')+tableHTML(['TIME','RECEIPT','PAYMENT','TOTAL'],rows,'No sales recorded.');
+    }
+    $('#view-body').innerHTML=html;
+  }catch(error){if(request===viewRequest&&$('#view-body'))$('#view-body').innerHTML=`<p>${escapeHTML(error.message)}</p>`}
+}
+function openView(view){
+  currentView=view;
+  document.body.classList.toggle('subview',view!=='overview');
+  $('#extra-view').hidden=view==='overview';
+  document.querySelectorAll('.bottom-nav button').forEach(item=>item.classList.toggle('active',item.dataset.view===view));
+  renderView();window.scrollTo(0,0);
+}
+document.querySelectorAll('[data-view]').forEach(button=>button.addEventListener('click',()=>{if(button.closest('.menu-sheet'))closeMenu();openView(button.dataset.view)}));
+$('#extra-view').addEventListener('click',event=>{
+  const step=event.target.closest('[data-step]'),range=event.target.closest('[data-range]'),show=event.target.closest('[data-show]');
+  if(show){showIn=show.dataset.show;renderView()}
+  if(step){pickedDay=shiftDay(pickedDay,Number(step.dataset.step));renderView()}
+  if(range){rangeDays=Number(range.dataset.range);renderView()}
+});
+$('#extra-view').addEventListener('change',event=>{if(event.target.id==='day-input'&&event.target.value){pickedDay=event.target.value;renderView()}});
+$('#refresh-button').addEventListener('click',renderView);
+// New day: clear yesterday's figures and start today from zero. History stays in the database.
+let dayShown=shopDay();
+setInterval(()=>{
+  if(shopDay()===dayShown)return;
+  if(pickedDay===dayShown)pickedDay=shopDay();
+  dayShown=shopDay();$('#today-label').textContent=dateLabel.format(new Date());
+  if(!document.body.classList.contains('auth-required')){setEmpty('New day');$('#recent-sales').innerHTML='<tr><td colspan="5" class="empty-row">No sales loaded yet today.</td></tr>';refreshDashboard();renderView()}
+},30*1000);
 $('#sign-out').addEventListener('click',()=>{closeMenu();signedOut('You have signed out.')});
 initializeApp();
 setInterval(()=>{if(!document.hidden&&!document.body.classList.contains('auth-required'))refreshDashboard()},60*1000);
@@ -82,3 +154,11 @@ installButtons.forEach(button=>button.addEventListener('click',async()=>{
 }));
 showInstall();
 if('serviceWorker'in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+
+// Updates: when the app is reopened, reload if a newer version number has been published.
+const versionIn=text=>text?.match(/Version (\d+\.\d+\.\d+)/)?.[1];
+const runningVersion=versionIn(document.documentElement.innerHTML);
+document.addEventListener('visibilitychange',async()=>{
+  if(document.hidden)return;
+  try{const latest=versionIn(await(await fetch('index.html',{cache:'no-store'})).text());if(latest&&latest!==runningVersion)location.reload()}catch{}
+});
