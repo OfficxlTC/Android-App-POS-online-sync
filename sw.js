@@ -1,6 +1,6 @@
 /* Keeps a copy of the app screens so the app opens offline. Sales data is never stored here.
    The network copy is used first, so new uploads reach installed phones without renaming the cache. */
-const CACHE='swy-owner-shell-v7';
+const CACHE='swy-owner-shell-v8';
 const SHELL=['./','./index.html','./styles.css','./app.js','./config.js','./manifest.json','./icon.svg','./icon-192.png'];
 const SHELL_URLS=new Set(SHELL.map(path=>new URL(path,self.registration.scope).href));
 const SLOW_NETWORK_MS=4000;
