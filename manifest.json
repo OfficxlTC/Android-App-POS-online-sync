@@ -1,20 +1,24 @@
 {
   "id": "/",
-  "name": "Save You Well Hardware Owner Dashboard",
-  "short_name": "Shop Owner",
-  "description": "Private sales and shop activity dashboard",
+  "name": "Save You Well Investments Owner App",
+  "short_name": "SYI Owner",
+  "description": "Private owner dashboard for Save You Well Investments",
   "lang": "en",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
   "background_color": "#f7f9fc",
-  "theme_color": "#102546",
-  "categories": ["business"],
+  "theme_color": "#073da8",
+  "categories": [
+    "business"
+  ],
   "icons": [
-    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
-    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
-    {"src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"},
-    {"src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any"}
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
   ]
 }
