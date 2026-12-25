@@ -96,7 +96,8 @@ body:not(.auth-required) .page-shell{animation:auth-enter .32s ease-out both}
 
 .brand-mark{color:#fff}
 
-.subview .page-shell>section:not(#extra-view):not(.welcome-row){display:none}
+.subview .page-shell>section:not(#extra-view):not(.welcome-row):not(.currency-bar){display:none}
+.currency-bar{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 14px}.currency-bar button{min-height:44px;border:1px solid #c9d6ea;border-radius:10px;background:#fff;color:var(--navy);font-weight:800}.currency-bar button.active{background:var(--blue);border-color:var(--blue);color:#fff}
 #extra-view[hidden]{display:none}
 .day-controls{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.day-controls button,.day-controls input{font:inherit;padding:9px 12px;border:1px solid #c9d6ea;border-radius:8px;background:#fff;color:#000}.day-controls button.active{background:#0b57c2;border-color:#0b57c2;color:#fff}.day-controls button:disabled{opacity:.4}.view-total{font-size:20px;font-weight:800}
 .welcome-avatar{color:#fff}#extra-view table{min-width:0;width:100%}#extra-view th,#extra-view td{padding-left:4px;padding-right:4px}

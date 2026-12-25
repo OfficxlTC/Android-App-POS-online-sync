@@ -5,15 +5,22 @@ $('#today-label').textContent=dateLabel.format(new Date());
 
 function setConnection(connected,label){const pill=$('#connection');pill.classList.toggle('connected',connected);pill.querySelector('span').textContent=label}
 function setEmpty(label){document.querySelector('[data-value="sales"]').textContent='—';document.querySelector('[data-value="sale-count"]').textContent=label;document.querySelector('[data-value="transactions"]').textContent='—';document.querySelector('[data-value="average"]').textContent='—';document.querySelector('[data-value="items"]').textContent='—';}
+let lastData=null,todaySales=null;
 function renderDashboard(data){
-  document.querySelector('[data-value="sales"]').textContent=formatMoney(data.summary?.salesToday,data.currency||'USD');
-  document.querySelector('[data-value="sale-count"]').textContent=`${Number(data.summary?.transactionsToday||0)} completed transactions`;
-  document.querySelector('[data-value="transactions"]').textContent=Number(data.summary?.transactionsToday||0).toLocaleString();
-  document.querySelector('[data-value="average"]').textContent=formatMoney(data.summary?.averageSale,data.currency||'USD');
-  document.querySelector('[data-value="items"]').textContent=Number(data.summary?.itemsSold||0).toLocaleString();
-  const tbody=$('#recent-sales');
-  if(!Array.isArray(data.recentSales)||!data.recentSales.length){tbody.innerHTML='<tr><td colspan="5" class="empty-row">No sales have been recorded today.</td></tr>'}
-  else tbody.innerHTML=data.recentSales.map(sale=>`<tr><td><strong>${escapeHTML(sale.receiptNo)}</strong></td><td>${escapeHTML(new Date(sale.at).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}))}</td><td>${escapeHTML(sale.paymentMethod)}</td><td>${escapeHTML(sale.status||'Completed')}</td><td class="align-right"><strong>${formatMoney(sale.total,data.currency||'USD')}</strong></td></tr>`).join('');
+  lastData=data;
+  const put=(key,text)=>{document.querySelector(`[data-value="${key}"]`).textContent=text};
+  const count=Number(data.summary?.transactionsToday||0);
+  // Each sale is converted with the rate saved on it. Without the sales list only USD is known.
+  const total=todaySales?todaySales.reduce((t,sale)=>t+inCurrency(sale,showIn),0):showIn==='USD'?Number(data.summary?.salesToday||0):null;
+  const number=todaySales?todaySales.length:count;
+  put('sales',total===null?'—':amount(total,showIn));
+  put('sale-count',`${number} completed transactions`);
+  put('transactions',number.toLocaleString());
+  put('average',total===null?'—':amount(number?total/number:0,showIn));
+  put('items',Number(data.summary?.itemsSold||0).toLocaleString());
+  const rows=todaySales?[...todaySales].sort((x,y)=>new Date(y.at)-new Date(x.at)).slice(0,20):showIn==='USD'?data.recentSales||[]:[];
+  const empty=total===null?'Could not load sales in this currency. Tap Refresh.':'No sales have been recorded today.';
+  $('#recent-sales').innerHTML=rows.length?rows.map(sale=>`<tr><td><strong>${escapeHTML(sale.receiptNo)}</strong></td><td>${escapeHTML(shopTime(sale.at))}</td><td>${escapeHTML(sale.paymentMethod)}</td><td>Completed</td><td class="align-right">${escapeHTML(amount(todaySales?inCurrency(sale,showIn):sale.total,showIn))}</td></tr>`).join(''):`<tr><td colspan="5" class="empty-row">${empty}</td></tr>`;
   const sync=data.lastSyncedAt?new Date(data.lastSyncedAt):null;
   $('#sync-note').textContent=sync?`Last POS sync: ${sync.toLocaleString()}.`: 'No POS sync time was provided.';
   $('#connect-banner').hidden=true;setConnection(true,'Connected');
@@ -37,7 +44,10 @@ async function refreshDashboard(){
     if(response.status===401){const refresh=readSession()?.refresh;if(refresh&&await getToken('refresh_token',{refresh_token:refresh}))response=await call()}
     if(response.status===401||response.status===403){signedOut(response.status===403?'This account is not allowed to view the shop.':'Please sign in again.');return}
     if(!response.ok)throw new Error();
-    renderDashboard(await response.json());
+    const data=await response.json();
+    todaySales=await fetchSales(shopDay(),shopDay()).catch(()=>null);
+    if(!readSession())return;
+    renderDashboard(data);
   }catch{setConnection(false,'Unavailable');$('#sync-note').textContent='Could not reach the online service. It will try again shortly.'}
 }
 async function initializeApp(){
@@ -79,10 +89,20 @@ async function fetchSales(fromDay,toDay){
 }
 // Each sale keeps the currency it was paid in and the exchange rates used on that day.
 const CURRENCIES={USD:'US dollars',ZAR:'Rand',ZiG:'ZiG'};
-const inCurrency=(sale,code)=>sale.currency===code?Number(sale.total||0):Number(sale.totalBaseUSD||0)*Number(code==='ZAR'?sale.randRate:code==='ZiG'?sale.exchangeRate:1);
+const inCurrency=(sale,code)=>sale.currency===code?Number(sale.total||0):Number(sale.totalBaseUSD||0)*Number(code==='ZAR'?sale.randRate||18:code==='ZiG'?sale.exchangeRate||30:1);
 const amount=(value,code)=>`${{USD:'US$',ZAR:'R',ZiG:'ZiG '}[code]||code+' '}${Number(value||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})}`;
 const sum=rows=>rows.reduce((total,sale)=>total+Number(sale.totalBaseUSD||0),0);
-let showIn='USD';
+let showIn=localStorage.getItem('swy-owner-currency');
+if(!CURRENCIES[showIn])showIn='USD';
+const inShown=rows=>rows.reduce((total,sale)=>total+inCurrency(sale,showIn),0);
+function markCurrency(){document.querySelectorAll('.currency-bar button').forEach(b=>{b.classList.toggle('active',b.dataset.show===showIn);b.setAttribute('aria-pressed',b.dataset.show===showIn)})}
+document.querySelector('.currency-bar').addEventListener('click',event=>{
+  const button=event.target.closest('[data-show]');if(!button)return;
+  showIn=button.dataset.show;localStorage.setItem('swy-owner-currency',showIn);markCurrency();
+  if(lastData&&readSession())renderDashboard(lastData);
+  renderView();
+});
+markCurrency();
 const tableHTML=(heads,rows,empty)=>`<div class="table-wrap"><table><thead><tr>${heads.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.length?rows.map(r=>`<tr>${r.map(c=>`<td>${escapeHTML(c)}</td>`).join('')}</tr>`).join(''):`<tr><td colspan="${heads.length}" class="empty-row">${empty}</td></tr>`}</tbody></table></div>`;
 async function renderView(){
   const box=$('#extra-view'),view=currentView,request=++viewRequest;
@@ -100,14 +120,14 @@ async function renderView(){
     if(view==='money'){
       const all=sales.reduce((total,sale)=>total+inCurrency(sale,showIn),0);
       const paid=Object.entries(CURRENCIES).map(([code,name])=>{const rows=sales.filter(s=>s.currency===code);return [name,rows.length,amount(rows.reduce((t,s)=>t+Number(s.total||0),0),code)]});
-      html=`<div class="day-controls">${Object.entries(CURRENCIES).map(([code,name])=>`<button type="button" data-show="${code}" class="${code===showIn?'active':''}">${name}</button>`).join('')}</div><p class="view-total">All sales: ${amount(all,showIn)}</p><h3>Paid in each currency</h3>`+tableHTML(['CURRENCY','SALES','AMOUNT'],paid,'No sales.');
+      html=`<p class="view-total">All sales: ${amount(all,showIn)}</p><h3>Paid in each currency</h3>`+tableHTML(['CURRENCY','SALES','AMOUNT'],paid,'No sales.');
     }else if(view==='reports'){
-      const days=Array.from({length:rangeDays},(_,i)=>shiftDay(today,-i)).map(day=>{const rows=sales.filter(s=>shopDay(new Date(s.at))===day);return [day,rows.length,formatMoney(sum(rows))]});
-      html=`<p class="view-total">${formatMoney(sum(sales))} from ${sales.length} ${sales.length===1?"sale":"sales"}</p>`+tableHTML(['DAY','SALES','TOTAL'],days,'No sales.');
+      const days=Array.from({length:rangeDays},(_,i)=>shiftDay(today,-i)).map(day=>{const rows=sales.filter(s=>shopDay(new Date(s.at))===day);return [day,rows.length,amount(inShown(rows),showIn)]});
+      html=`<p class="view-total">${amount(inShown(sales),showIn)} from ${sales.length} ${sales.length===1?"sale":"sales"}</p>`+tableHTML(['DAY','SALES','TOTAL'],days,'No sales.');
     }else{
       const newest=[...sales].sort((x,y)=>new Date(y.at)-new Date(x.at));
-      const rows=newest.map(s=>[view==='sales'?shopTime(s.at):`${shopDay(new Date(s.at))} ${shopTime(s.at)}`,s.receiptNo,s.paymentMethod,amount(s.total,s.currency)]);
-      html=(view==='sales'?`<p class="view-total">${formatMoney(sum(sales))} from ${sales.length} ${sales.length===1?"sale":"sales"}</p>`:'<p>Till sales from the last 7 days, newest first.</p>')+tableHTML(['TIME','RECEIPT','PAYMENT','TOTAL'],rows,'No sales recorded.');
+      const rows=newest.map(s=>[view==='sales'?shopTime(s.at):`${shopDay(new Date(s.at))} ${shopTime(s.at)}`,s.receiptNo,s.paymentMethod,amount(inCurrency(s,showIn),showIn)]);
+      html=(view==='sales'?`<p class="view-total">${amount(inShown(sales),showIn)} from ${sales.length} ${sales.length===1?"sale":"sales"}</p>`:'<p>Till sales from the last 7 days, newest first.</p>')+tableHTML(['TIME','RECEIPT','PAYMENT','TOTAL'],rows,'No sales recorded.');
     }
     $('#view-body').innerHTML=html;
   }catch(error){if(request===viewRequest&&$('#view-body'))$('#view-body').innerHTML=`<p>${escapeHTML(error.message)}</p>`}
@@ -121,8 +141,7 @@ function openView(view){
 }
 document.querySelectorAll('[data-view]').forEach(button=>button.addEventListener('click',()=>{if(button.closest('.menu-sheet'))closeMenu();openView(button.dataset.view)}));
 $('#extra-view').addEventListener('click',event=>{
-  const step=event.target.closest('[data-step]'),range=event.target.closest('[data-range]'),show=event.target.closest('[data-show]');
-  if(show){showIn=show.dataset.show;renderView()}
+  const step=event.target.closest('[data-step]'),range=event.target.closest('[data-range]');
   if(step){pickedDay=shiftDay(pickedDay,Number(step.dataset.step));renderView()}
   if(range){rangeDays=Number(range.dataset.range);renderView()}
 });
