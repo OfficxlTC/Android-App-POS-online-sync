@@ -1,10 +1,8 @@
-/* Keeps a copy of the app screens so the app opens offline. Sales data is never stored here.
-   The network copy is used first, so new uploads reach installed phones without renaming the cache. */
-const CACHE='swy-owner-shell-v9';
-const SHELL=['./','./index.html','./styles.css','./app.js','./config.js','./manifest.json','./icon.svg','./icon-192.png'];
+/* Keeps a copy of the app screens so the app opens offline. Sales data is never stored here. */
+const CACHE='swy-owner-shell-v10';
+const SHELL=['./','./index.html','./single-tab.js','./styles.css','./app.js','./config.js','./manifest.json','./icon.svg','./icon-192.png'];
 const SHELL_URLS=new Set(SHELL.map(path=>new URL(path,self.registration.scope).href));
 const SLOW_NETWORK_MS=4000;
-
 self.addEventListener('install',event=>{
   self.skipWaiting();
   event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(SHELL)));
